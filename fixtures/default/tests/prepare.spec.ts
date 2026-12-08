@@ -18,8 +18,8 @@ async function write(path: string, value: unknown) {
 /** Run `prepare` and return the root patterns after each run, with the number of installations. */
 async function prepare(root: string, runs: number, command = 'prepare') {
   const ctx = new Context()
-  await ctx.plugin(Cli, { name: 'yakumo' })
-  await ctx.plugin(Yakumo)
+  await ctx.use(Cli, { name: 'yakumo' })
+  await ctx.use(Yakumo)
   ctx.yakumo.cwd = root
   let installs = 0
   ctx.yakumo.install = async () => { installs++ }

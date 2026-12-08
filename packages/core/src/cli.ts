@@ -14,7 +14,6 @@ for (let i = 2; i < process.argv.length; i++) {
 const { Context } = await import('cordis')
 const { default: Fs } = await import('@cordisjs/fs')
 const { default: NodeFs } = await import('@cordisjs/fs-node')
-const { default: Loader } = await import('@cordisjs/loader')
 const { default: Include } = await import('@cordisjs/include')
 const { default: Cli } = await import('@cordisjs/cli')
 
@@ -22,16 +21,18 @@ const ctx = new Context()
 
 await ctx.use(Fs)
 await ctx.use(NodeFs)
-await ctx.use(Loader)
-await ctx.use(Include, {
-  path: './yakumo.yml',
-  initial: [
-    { name: 'yakumo' },
-  ],
-})
 await ctx.use(Cli, {
   name: 'yakumo',
 })
+const include = await ctx.use(Include, {
+  path: './yakumo.yml',
+  initial: [
+    { id: 'yakumo', name: 'yakumo' },
+  ],
+})
+// commands are registered by the declarations of the config file, which settle asynchronously;
+// the failures of the declarations are thrown together, since no logger exporter reports them
+await include!.settle()
 await ctx.std.cli.executeArgv()
 
 export {}

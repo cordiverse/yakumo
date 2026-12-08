@@ -310,8 +310,8 @@ describe('Yarn lockfiles', () => {
     vi.stubEnv('YARN_GLOBAL_FOLDER', globalFolder)
     const root = await fixture('commands')
     const ctx = new Context()
-    await ctx.plugin(Cli, { name: 'yakumo' })
-    await ctx.plugin(Yakumo)
+    await ctx.use(Cli, { name: 'yakumo' })
+    await ctx.use(Yakumo)
     ctx.yakumo.cwd = root
     try {
       await ctx.std.cli.execute(new Input.String('postinstall'))

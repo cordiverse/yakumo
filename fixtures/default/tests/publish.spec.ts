@@ -45,8 +45,8 @@ async function patch(path: string, update: (meta: any) => void) {
 /** Run a command and return the publish options passed to listeners and the step summary. */
 async function publish(root: string, command: string) {
   const ctx = new Context()
-  await ctx.plugin(Cli, { name: 'yakumo' })
-  await ctx.plugin(Yakumo)
+  await ctx.use(Cli, { name: 'yakumo' })
+  await ctx.use(Yakumo)
   ctx.yakumo.cwd = root
   const options: unknown[] = []
   ctx.on('yakumo/publish', (path, meta, publishOptions, next) => {
@@ -150,8 +150,8 @@ describe('publish --dry-run', () => {
       `import Cli, { Input } from ${JSON.stringify(import.meta.resolve('@cordisjs/cli'))}`,
       `import Yakumo, { Context } from ${JSON.stringify(new URL('../../../packages/core/src/index.ts', import.meta.url).href)}`,
       'const ctx = new Context()',
-      `await ctx.plugin(Cli, { name: 'yakumo' })`,
-      'await ctx.plugin(Yakumo)',
+      `await ctx.use(Cli, { name: 'yakumo' })`,
+      'await ctx.use(Yakumo)',
       `ctx.yakumo.cwd = ${JSON.stringify(root)}`,
       `await ctx.std.cli.execute(new Input.String('publish bar --dry-run'))`,
     ].join('\n'))

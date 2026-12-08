@@ -1,9 +1,13 @@
-- name: yakumo
+- id: yakumo
+  name: yakumo
   config:
     pipeline:
       build:
         - tsc
         - esbuild
-- name: yakumo-esbuild
-- name: yakumo-mocha
-- name: yakumo-tsc
+- id: yakumo-esbuild
+  name: yakumo-esbuild
+- id: yakumo-mocha
+  name: yakumo-mocha
+- id: yakumo-tsc
+  name: yakumo-tsc

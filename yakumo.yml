@@ -1,7 +1,11 @@
-- name: yakumo
+- id: yakumo
+  name: yakumo
   config:
     alias:
       yakumo-test: /fixtures/default
-- name: yakumo-esbuild
-- name: yakumo-tsc
-- name: yakumo-vitest
+- id: esbuild
+  name: yakumo-esbuild
+- id: tsc
+  name: yakumo-tsc
+- id: vitest
+  name: yakumo-vitest
