@@ -98,9 +98,15 @@ yarn install --immutable
 yarn yakumo lock --immutable
 ```
 
-### Limitations
+### Repository Installations
 
-A nested lockfile makes its repository a separate project. Commands that run in such a repository look for an installation inside the repository. For Yarn, this includes `yarn workspace <name> <script>` issued from the outer root, which fails.
+A nested lockfile makes its repository a separate Yarn project, which has no installation of its own. Commands that read the installation, such as `yarn run <script>` in the repository and `yarn workspace <name> <script>` from the outer root, then fail to find it.
+
+With the node-modules linker, `lock` and `postinstall` therefore write the installation state of each repository, `node_modules/.yarn-state.yml`, together with its lockfile. The state lists the packages of the repository project that export binaries, with their directories in the outer installation, so that the commands above work. Yarn accepts only directories inside the project; a package installed outside the repository is linked under `node_modules/.yakumo/` of the repository, a directory to which Node.js never resolves a package name.
+
+The state is not written in immutable mode, and a repository whose state was not written by Yakumo, such as after `yarn install` in the repository itself, keeps its state with a warning.
+
+### Limitations
 
 pnpm 11 and later warn on every installation from the outer root that the `pnpm-workspace.yaml` of a nested repository does not apply.
 

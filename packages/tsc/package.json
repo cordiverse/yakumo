@@ -35,11 +35,11 @@
   },
   "devDependencies": {
     "typescript": "^5.9.3",
-    "yakumo": "^5.0.0"
+    "yakumo": "^5.1.0"
   },
   "peerDependencies": {
     "typescript": "*",
-    "yakumo": "^5.0.0"
+    "yakumo": "^5.1.0"
   },
   "dependencies": {
     "atsc": "^2.1.0",

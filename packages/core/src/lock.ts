@@ -9,6 +9,7 @@ import { Adapter, exists, UnsupportedError } from './lockfiles/shared.ts'
 import { yarn } from './lockfiles/yarn.ts'
 import { npm } from './lockfiles/npm.ts'
 import { pnpm } from './lockfiles/pnpm.ts'
+import { listPackages, readRootInstallation, writeState, type YarnPackage } from './lockfiles/yarn-state.ts'
 import type { Manager } from './index.ts'
 
 export { UnsupportedError } from './lockfiles/shared.ts'
@@ -146,8 +147,11 @@ export async function syncLockfiles(root: string, manager?: Manager, options: Lo
   const { filename } = adapter
   const rootLock = await readOptional(resolve(root, filename))
   if (!rootLock) throw new Error(`Missing ${root}/${filename}; install the root first`)
+  // With the node-modules linker of Yarn, the installation states of the repositories are written
+  // together with their lockfiles, see `lockfiles/yarn-state.ts`.
+  const installation = adapter === yarn ? await readRootInstallation(root) : undefined
   const temporary = await fs.mkdtemp(resolve(tmpdir(), 'yakumo-lock-'))
-  const outputs: { path: string; before?: string; content: string }[] = []
+  const outputs: { path: string; before?: string; content: string; packages?: YarnPackage[] }[] = []
   const skipped: LockResult[] = []
   const warn = options.onWarning ?? ((message: string) => console.warn(message))
   try {
@@ -206,7 +210,12 @@ export async function syncLockfiles(root: string, manager?: Manager, options: Lo
       const content = await readOptional(resolve(directory, filename))
       if (content === undefined) throw new Error(`${manager.name} did not write ${filename} for ${root + path}`)
       adapter.verify(content)
-      outputs.push({ path: target, before, content })
+      // The staging directory has the workspaces and the lockfile of the repository project,
+      // so the virtual instances of its packages are those of the repository.
+      const packages = installation && !check
+        ? await listPackages(targetCommand, directory, { ...env, ...adapter.env?.(directory) })
+        : undefined
+      outputs.push({ path: target, before, content, packages })
     }
     // Resolve everything before writing anything, and refuse to overwrite concurrent edits.
     if (await fs.readFile(resolve(root, filename), 'utf8') !== rootLock) throw new Error('Root lockfile changed during synchronization; retry')
@@ -231,6 +240,11 @@ export async function syncLockfiles(root: string, manager?: Manager, options: Lo
         } finally {
           await fs.rm(staging, { force: true })
         }
+      }
+      for (const output of outputs) {
+        if (!output.packages) continue
+        const reason = await writeState(installation!, dirname(output.path), output.packages)
+        if (reason) warn(`Skipping the installation state of ${relative(root, dirname(output.path))}: ${reason}`)
       }
     }
     return [...results, ...skipped].sort((a, b) => a.path.localeCompare(b.path))

@@ -181,7 +181,8 @@ describe('Yarn lockfiles', () => {
     expect(lock).toContain('consumer@workspace:packages/consumer')
     expect(lock).toContain('peer@workspace:packages/peer')
     expect(lock).not.toContain('workspace:repos/')
-    expect(await fs.stat(resolve(root, 'repos/a/node_modules')).catch(() => null)).toBeNull()
+    // Synchronization installs no package into the repository; it only writes the installation state.
+    expect((await fs.readdir(resolve(root, 'repos/a/node_modules'))).filter(name => !name.startsWith('.'))).toEqual([])
     expect(await fs.readFile(resolve(root, 'yarn.lock'), 'utf8')).toBe(before)
     expect((await syncLockfiles(root, manager, { ...options, check: true }))[0].changed).toBe(false)
 
@@ -302,6 +303,37 @@ describe('Yarn lockfiles', () => {
     const afterAdd = await fs.readFile(target, 'utf8')
     expect(afterAdd).not.toContain('# drift')
     expect(parseSyml(afterAdd)['consumer@workspace:packages/consumer'].dependencies.peer).toBe('workspace:^')
+  }, 60000)
+
+  it('writes repository installation states, so that Yarn runs scripts inside a repository', async () => {
+    const root = await fixture('installation')
+    const consumer = resolve(root, 'repos/a/packages/consumer')
+    await patch(resolve(consumer, 'package.json'), (meta) => {
+      meta.scripts = { check: 'semver 7.7.4' }
+    })
+    const warnings: string[] = []
+    await syncLockfiles(root, manager, { ...options, onWarning: message => warnings.push(message) })
+    expect(warnings).toEqual([])
+    expect((await run(consumer, ['run', 'check'])).stdout).toContain('7.7.4')
+    expect((await run(root, ['workspace', 'consumer', 'run', 'check'])).stdout).toContain('7.7.4')
+
+    // With its lockfile, the repository is a separate Yarn project, which needs the installation state.
+    await fs.rm(resolve(root, 'repos/a/node_modules/.yarn-state.yml'))
+    await expect(run(consumer, ['run', 'check'])).rejects.toThrow('node_modules state file')
+    // A synchronization without lockfile changes writes the state again.
+    await syncLockfiles(root, manager, options)
+    expect((await run(consumer, ['run', 'check'])).stdout).toContain('7.7.4')
+  }, 60000)
+
+  it('leaves the installation state of a repository installed on its own', async () => {
+    const root = await fixture('installation-standalone')
+    const state = resolve(root, 'repos/a/node_modules/.yarn-state.yml')
+    await write(state, '__metadata:\n  version: 1\n')
+    const warnings: string[] = []
+    await syncLockfiles(root, manager, { ...options, onWarning: message => warnings.push(message) })
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toContain('belongs to an installation of the repository')
+    expect(await fs.readFile(state, 'utf8')).toBe('__metadata:\n  version: 1\n')
   }, 60000)
 
   it('routes postinstall and lock commands through the CLI', async () => {
