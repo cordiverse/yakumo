@@ -1,4 +1,5 @@
-import { Context } from 'yakumo'
+import type { Context } from 'cordis'
+import type {} from 'yakumo'
 import type {} from '@cordisjs/cli'
 import { startVitest, Vitest } from 'vitest/node'
 import { defaultExclude } from 'vitest/config'

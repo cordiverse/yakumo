@@ -7,7 +7,8 @@ import { promisify } from 'node:util'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import Cli, { Input } from '@cordisjs/cli'
-import Yakumo, { Context } from '../../../packages/core/src/index.ts'
+import { Context } from 'cordis'
+import Yakumo from '../../../packages/core/src/index.ts'
 
 const execute = promisify(execFile)
 const temporary = await fs.mkdtemp(resolve(tmpdir(), 'yakumo-publish-test-'))
@@ -49,7 +50,7 @@ async function publish(root: string, command: string) {
   await ctx.use(Yakumo)
   ctx.yakumo.cwd = root
   const options: unknown[] = []
-  ctx.on('yakumo/publish', (path, meta, publishOptions, next) => {
+  ctx.yakumo.on('publish', (path, meta, publishOptions, next) => {
     options.push(publishOptions)
     return next()
   })
@@ -148,7 +149,8 @@ describe('publish --dry-run', () => {
     const script = resolve(root, 'publish.mjs')
     await write(script, [
       `import Cli, { Input } from ${JSON.stringify(import.meta.resolve('@cordisjs/cli'))}`,
-      `import Yakumo, { Context } from ${JSON.stringify(new URL('../../../packages/core/src/index.ts', import.meta.url).href)}`,
+      `import { Context } from ${JSON.stringify(import.meta.resolve('cordis'))}`,
+      `import Yakumo from ${JSON.stringify(new URL('../../../packages/core/src/index.ts', import.meta.url).href)}`,
       'const ctx = new Context()',
       `await ctx.use(Cli, { name: 'yakumo' })`,
       'await ctx.use(Yakumo)',

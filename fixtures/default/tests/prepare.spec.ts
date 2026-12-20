@@ -3,7 +3,8 @@ import { promises as fs } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import Cli, { Input } from '@cordisjs/cli'
-import Yakumo, { Context } from '../../../packages/core/src/index.ts'
+import { Context } from 'cordis'
+import Yakumo from '../../../packages/core/src/index.ts'
 import { discoverWorkspaces } from '../../../packages/core/src/workspace.ts'
 
 const temporary = await fs.mkdtemp(resolve(tmpdir(), 'yakumo-prepare-test-'))

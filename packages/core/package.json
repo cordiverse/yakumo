@@ -1,7 +1,7 @@
 {
   "name": "yakumo",
   "description": "Manage complex workspaces with ease",
-  "version": "5.1.0",
+  "version": "6.0.0",
   "type": "module",
   "main": "lib/index.js",
   "typings": "lib/index.d.ts",
@@ -52,13 +52,13 @@
     "@types/yargs-parser": "^21.0.3"
   },
   "dependencies": {
-    "@cordisjs/cli": "^5.0.0-rc.1",
-    "@cordisjs/fs": "^2.0.0-rc.2",
-    "@cordisjs/fs-node": "^1.0.0-rc.0",
-    "@cordisjs/include": "^2.0.0-rc.2",
+    "@cordisjs/cli": "^5.0.0-rc.2",
+    "@cordisjs/fs": "^2.0.0-rc.3",
+    "@cordisjs/fs-node": "^1.0.0-rc.1",
+    "@cordisjs/include": "^2.0.0-rc.3",
     "@npm/types": "^2.1.0",
     "@yarnpkg/parsers": "^3.1.0",
-    "cordis": "^4.0.0-rc.15",
+    "cordis": "^4.0.0-rc.16",
     "cosmokit": "^1.8.1",
     "detect-indent": "^7.0.2",
     "globby": "^14.1.0",

@@ -1,4 +1,5 @@
-import { Context } from 'yakumo'
+import type { Context } from 'cordis'
+import type {} from 'yakumo'
 import { load } from 'tsconfig-utils'
 import dumble from 'dumble'
 import type { BuildOptions } from 'esbuild'
@@ -6,8 +7,14 @@ import type {} from '@cordisjs/cli'
 import z from 'schemastery'
 
 declare module 'yakumo' {
-  interface Events {
-    'yakumo/esbuild'(path: string, options: BuildOptions, next: () => Promise<void>): Promise<void>
+  namespace Yakumo {
+    interface Events {
+      /**
+       * Build the workspace at `path` with esbuild. Calling `next()` runs the build with `options`.
+       * @dispatch cascade
+       */
+      esbuild(path: string, options: BuildOptions, next: () => Promise<void>): Promise<void>
+    }
   }
 }
 
@@ -35,7 +42,7 @@ export function apply(ctx: Context, config: Config) {
         await dumble(cwd, ctx.yakumo.workspaces[path], tsconfig, {
           minify: options.minify ?? config.minify,
           build: async (options, callback) => {
-            await ctx.waterfall('yakumo/esbuild', path, options, async () => {
+            await ctx.yakumo.cascade('esbuild', path, options, async () => {
               await callback(options)
             })
           },

@@ -1,10 +1,10 @@
-import { Context, Inject, Service } from 'cordis'
+import { Context, EventEmitter, Inject, Service } from 'cordis'
 import { Input } from '@cordisjs/cli'
 import detect from 'detect-indent'
 import { getRegistry, spawnAsync } from './utils.ts'
 import { promises as fs, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { deduplicate, Dict, makeArray } from 'cosmokit'
+import { Awaitable, deduplicate, Dict, makeArray } from 'cosmokit'
 import { detectManager, discoverOptions, discoverWorkspaces, WorkspaceTree, writePnpmPackages } from './workspace.ts'
 import { LockOptions, syncLockfiles } from './lock.ts'
 import * as lock from './plugins/lock.ts'
@@ -16,7 +16,6 @@ import * as test from './plugins/test.ts'
 import * as upgrade from './plugins/upgrade.ts'
 import * as version from './plugins/version.ts'
 
-export * from 'cordis'
 export * from './utils.ts'
 
 declare module 'cordis' {
@@ -79,10 +78,27 @@ export namespace Yakumo {
     commands?: Dict
     pipeline?: Dict<string[]>
   }
+
+  /** Events of the `yakumo` service, which plugins may extend. */
+  export interface Events {
+    /**
+     * Publish the workspace at `path`. Calling `next()` runs the publish command of the package manager.
+     * @dispatch cascade
+     */
+    publish(path: string, meta: PackageJson, options: publish.PublishOptions, next: () => Awaitable<void>): Promise<void>
+  }
 }
 
+export interface Yakumo extends Pick<EventEmitter<Yakumo.Events>, 'on' | 'cascade'> {}
+
 @Inject('std:cli')
-export default class Yakumo extends Service {
+export class Yakumo extends Service {
+  private _events: EventEmitter<Yakumo.Events>
+
+  static {
+    EventEmitter.mixin(this.prototype, '_events', ['on', 'cascade'])
+  }
+
   cwd: string
   manager!: Manager
   workspaces!: Dict<PackageJson>
@@ -93,6 +109,7 @@ export default class Yakumo extends Service {
 
   constructor(public ctx: Context, public config: Yakumo.Config = {}) {
     super(ctx, 'yakumo')
+    this._events = new EventEmitter(ctx, { label: 'ctx.yakumo' })
     this.cwd = cwd
 
     ctx.std.cli
@@ -255,3 +272,5 @@ export default class Yakumo extends Service {
     if (code) process.exit(code)
   }
 }
+
+export default Yakumo

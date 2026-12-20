@@ -1,7 +1,6 @@
 import { Context } from 'cordis'
 import { exit, Manager, PackageJson, spawnAsync } from '../index.js'
 import { lt, maxSatisfying, prerelease } from 'semver'
-import { Awaitable } from 'cosmokit'
 import { join } from 'node:path'
 import { appendFile, readFile, writeFile } from 'node:fs/promises'
 import { writeFileSync } from 'node:fs'
@@ -19,12 +18,6 @@ declare module '../index.js' {
 export interface PublishOptions {
   /** Run the publish command of the package manager without uploading the package. */
   dryRun: boolean
-}
-
-declare module 'cordis' {
-  interface Events {
-    'yakumo/publish'(path: string, meta: PackageJson, options: PublishOptions, next: () => Awaitable<void>): Promise<void>
-  }
 }
 
 function isNext(version: string) {
@@ -203,7 +196,7 @@ export function apply(ctx: Context) {
       await (verbose ? serial : parallel)(paths, async (path) => {
         const meta = ctx.yakumo.workspaces[path]
         try {
-          await ctx.waterfall('yakumo/publish', path, meta, { dryRun }, async () => {
+          await ctx.yakumo.cascade('publish', path, meta, { dryRun }, async () => {
             const args = [
               '--tag', options.tag ?? (isNext(meta.version) ? 'next' : 'latest'),
               '--access', options.access ?? 'public',
