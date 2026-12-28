@@ -33,6 +33,12 @@ const include = await ctx.use(Include, {
 // commands are registered by the declarations of the config file, which settle asynchronously;
 // the failures of the declarations are thrown together, since no logger exporter reports them
 await include!.settle()
+const index = process.argv.indexOf('--')
+if (index >= 0) {
+  const { kScriptArgs } = await import('./utils.ts')
+  ;(globalThis as any)[kScriptArgs] = process.argv.splice(index + 1)
+  process.argv.splice(index, 1)
+}
 await ctx.std.cli.executeArgv()
 
 export {}
